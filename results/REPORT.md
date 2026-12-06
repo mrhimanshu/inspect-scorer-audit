@@ -1,6 +1,6 @@
 # Inspect AI scorer audit
 
-Inspect AI version: `0.3.290`. Cases: 677.
+Inspect AI version: `0.3.295`. Cases: 677.
 
 A misgrade is a grade that differs from the label a careful human grader
 would give. *False pass* credits a wrong answer; *false fail* rejects a
@@ -27,7 +27,7 @@ documents, so misgrades there are defects rather than robustness gaps.
 
 | Root cause | Tracked in | Misgrades | In-contract |
 |---|---|---|---|
-| math() rejects full-width and Arabic-Indic digits that match(numeric=True) accepts | **new** | 24 | 0 |
+| math() rejects full-width and Arabic-Indic digits that match(numeric=True) accepts | [#6611](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6611) | 24 | 0 |
 | match(location='end') grades the last number, so hedges and restated quantities pass (documented) | documented behaviour | 20 | 0 |
 | match(numeric=True) only strips `$ € £`, so `¥ ₹` amounts are skipped (documented; see #6572) | documented behaviour | 20 | 0 |
 | math() falls back to the last number in prose, so hedges and restated quantities pass | [#5733](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5733) | 17 | 0 |

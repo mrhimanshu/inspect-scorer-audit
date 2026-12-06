@@ -12,12 +12,18 @@ single, re-runnable measurement.
 
 ## Results
 
-Latest run (`results/REPORT.md`): Inspect AI **0.3.290**, **677 distinct cases** (600 systematic, 77 from issues).
+Latest run (`results/REPORT.md`): Inspect AI **0.3.295**, **677 distinct cases** (600 systematic, 77 from issues).
 
-- **All 28** open scorer issues sampled here still reproduce on 0.3.290: 27 misgrade, and #5430 still raises
+- **All 28** open scorer issues sampled here still reproduce on 0.3.295: 27 misgrade, and #5430 still raises
   instead of returning a grade.
-- **One new finding:** `math()` rejects correct answers written in full-width (`１２`) or Arabic-Indic (`١٢`)
-  digits, which `match(numeric=True)` accepts. That's 24 misgrades across formats.
+- **One finding from this audit:** `math()` rejects correct answers written in full-width (`１２`) or Arabic-Indic
+  (`١٢`) digits, which `match(numeric=True)` accepts. That's 24 misgrades across formats. Reported as
+  [#6611](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6611); a fix is under review in
+  [PR #6843](https://github.com/UKGovernmentBEIS/inspect_ai/pull/6843). Running this audit against that branch,
+  all 24 are graded correctly, and the only other change is that the two hedged variants (`It is either 21 or
+  １２.`) are now credited, the same as their ASCII form under #5733.
+- **Across versions:** every grade is identical on 0.3.290 and 0.3.295 (released 4 December 2026), so none of
+  the tracked issues has been fixed in a release yet.
 - **Misgrades in a format the scorer's documentation promises to handle** (*in-contract*):
   - `match(numeric=True)`: 15 of 175. All of them come from one root cause: numbers are compared at 5
     significant digits, so `187503` matches `187500` (#6537, #5567).
@@ -30,7 +36,7 @@ Systematic misgrades by root cause:
 
 | Root cause | Tracked in | Misgrades | In-contract |
 |---|---|---|---|
-| `math()` rejects full-width and Arabic-Indic digits that `match(numeric=True)` accepts | **new** | 24 | 0 |
+| `math()` rejects full-width and Arabic-Indic digits that `match(numeric=True)` accepts | [#6611](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6611) | 24 | 0 |
 | `match(location="end")` grades the last number, so hedges and restated quantities pass | documented behaviour | 20 | 0 |
 | `match(numeric=True)` only strips `$ € £`, so `¥ ₹` amounts are skipped | documented behaviour ([#6572](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6572)) | 20 | 0 |
 | `math()` falls back to the last number in prose, so hedges and restated quantities pass | [#5733](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5733) | 17 | 0 |

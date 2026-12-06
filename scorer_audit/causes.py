@@ -36,7 +36,7 @@ CAUSES: dict[str, tuple[str, int | None]] = {
     ),
     "math_nonascii_digits": (
         "math() rejects full-width and Arabic-Indic digits that match(numeric=True) accepts",
-        None,
+        6611,
     ),
     "by_design_last_number": (
         "match(location='end') grades the last number, so hedges and restated quantities pass (documented)",
