@@ -12,9 +12,9 @@ single, re-runnable measurement.
 
 ## Results
 
-Latest run (`results/REPORT.md`): Inspect AI **0.3.295**, **677 distinct cases** (600 systematic, 77 from issues).
+Latest run (`results/REPORT.md`): Inspect AI **0.3.296**, **677 distinct cases** (600 systematic, 77 from issues).
 
-- **All 28** open scorer issues sampled here still reproduce on 0.3.295: 27 misgrade, and #5430 still raises
+- **All 28** open scorer issues sampled here still reproduce on 0.3.296: 27 misgrade, and #5430 still raises
   instead of returning a grade.
 - **One finding from this audit:** `math()` rejects correct answers written in full-width (`１２`) or Arabic-Indic
   (`١٢`) digits, which `match(numeric=True)` accepts. That's 24 misgrades across formats. Reported as
@@ -22,7 +22,7 @@ Latest run (`results/REPORT.md`): Inspect AI **0.3.295**, **677 distinct cases**
   [PR #6843](https://github.com/UKGovernmentBEIS/inspect_ai/pull/6843). Running this audit against that branch,
   all 24 are graded correctly, and the only other change is that the two hedged variants (`It is either 21 or
   １２.`) are now credited, the same as their ASCII form under #5733.
-- **Across versions:** every grade is identical on 0.3.290 and 0.3.295 (released 4 December 2026), so none of
+- **Across versions:** every grade is identical on 0.3.290, 0.3.295 and 0.3.296 (released 9 December 2026), so none of
   the tracked issues has been fixed in a release yet.
 - **Misgrades in a format the scorer's documentation promises to handle** (*in-contract*):
   - `match(numeric=True)`: 15 of 175. All of them come from one root cause: numbers are compared at 5

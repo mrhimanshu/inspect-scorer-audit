@@ -1,6 +1,6 @@
 # Inspect AI scorer audit
 
-Inspect AI version: `0.3.295`. Cases: 677.
+Inspect AI version: `0.3.296`. Cases: 677.
 
 A misgrade is a grade that differs from the label a careful human grader
 would give. *False pass* credits a wrong answer; *false fail* rejects a
