@@ -1,6 +1,6 @@
 # Inspect AI scorer audit
 
-Inspect AI version: `0.3.296`. Cases: 677.
+Inspect AI version: `0.3.297`. Cases: 677.
 
 A misgrade is a grade that differs from the label a careful human grader
 would give. *False pass* credits a wrong answer; *false fail* rejects a
@@ -19,7 +19,7 @@ documents, so misgrades there are defects rather than robustness gaps.
 | `includes` | 2 | 2/2 (100.0%) | 1 | 1 | 0/0 | 0 | 0 |
 | `match` | 4 | 4/4 (100.0%) | 4 | 0 | 0/0 | 0 | 0 |
 | `match_numeric` | 310 | 106/310 (34.2%) | 43 | 63 | 15/175 (8.6%) | 0 | 0 |
-| `math` | 303 | 57/301 (18.9%) | 24 | 33 | 2/142 (1.4%) | 0 | 2 |
+| `math` | 303 | 54/301 (17.9%) | 23 | 31 | 2/142 (1.4%) | 0 | 2 |
 | `model_graded_qa` | 13 | 4/13 (30.8%) | 4 | 0 | 0/3 (0.0%) | 1 | 0 |
 | `multiple_choice` | 30 | 16/30 (53.3%) | 4 | 12 | 0/3 (0.0%) | 0 | 0 |
 
@@ -76,7 +76,6 @@ documents, so misgrades there are defects rather than robustness gaps.
 | `match_numeric` | numeric:sentence | 3/22 | false_fail, false_pass | `The answer is 187503.` → C (target `187500`) |
 | `match_numeric` | numeric:trailing_newline | 3/22 | false_fail, false_pass | `The answer is 187503⏎⏎` → C (target `187500`) |
 | `match_numeric` | numeric:units | 3/22 | false_fail, false_pass | `The answer is 187503 apples.` → C (target `187500`) |
-| `math` | issue:math_base_subscript | 3/3 | false_fail, false_pass | `\boxed{11010_{2}}` → I (target `11010_2`) |
 | `math` | issue:math_bold_marker | 4/4 | false_fail, false_pass | `**Answer: 42**` → I (target `42`) |
 | `math` | issue:math_container_equivalence | 3/3 | false_fail | `\boxed{\{\frac{1}{2}, 1\}}` → I (target `\{0.5, 1\}`) |
 | `math` | issue:math_interval_brackets | 3/3 | false_fail, false_pass | `The solution set is \boxed{[2, 5]}` → C (target `(2, 5)`) |
@@ -140,9 +139,9 @@ documents, so misgrades there are defects rather than robustness gaps.
 | [#6505](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6505) | `issue.6505.answer_is_colon` | C | I | yes |
 | [#6505](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6505) | `issue.6505.bold_wrong_vs_working` | I | C | yes |
 | [#6505](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6505) | `issue.6505.answer_is_wrong_vs_working` | I | C | yes |
-| [#6414](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6414) | `issue.6414.braced_base_subscript` | C | I | yes |
-| [#6414](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6414) | `issue.6414.glued_digits` | I | C | yes |
-| [#6414](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6414) | `issue.6414.base5_reverse` | C | I | yes |
+| [#6414](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6414) | `issue.6414.braced_base_subscript` | C | C | no |
+| [#6414](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6414) | `issue.6414.glued_digits` | I | I | no |
+| [#6414](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6414) | `issue.6414.base5_reverse` | C | C | no |
 | [#6375](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6375) | `issue.6375.pair_vs_12` | I | C | yes |
 | [#6375](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6375) | `issue.6375.tuple_vs_34` | I | C | yes |
 | [#6375](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6375) | `issue.6375.12_vs_pair_target` | I | C | yes |

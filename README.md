@@ -12,18 +12,21 @@ single, re-runnable measurement.
 
 ## Results
 
-Latest run (`results/REPORT.md`): Inspect AI **0.3.296**, **677 distinct cases** (600 systematic, 77 from issues).
+Latest run (`results/REPORT.md`): Inspect AI **0.3.297**, **677 distinct cases** (600 systematic, 77 from issues).
 
-- **All 28** open scorer issues sampled here still reproduce on 0.3.296: 27 misgrade, and #5430 still raises
-  instead of returning a grade.
+- **27 of the 28** scorer issues sampled here still reproduce on 0.3.297: 26 misgrade, and #5430 still raises
+  instead of returning a grade. The 28th,
+  [#6414](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6414) (`math()` reading `11010_{2}` and `11010_2`
+  differently), was fixed by [#7258](https://github.com/UKGovernmentBEIS/inspect_ai/pull/7258) in 0.3.297, and
+  all three of its cases now grade correctly.
 - **One finding from this audit:** `math()` rejects correct answers written in full-width (`１２`) or Arabic-Indic
   (`١٢`) digits, which `match(numeric=True)` accepts. That's 24 misgrades across formats. Reported as
   [#6611](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6611); a fix is under review in
   [PR #6843](https://github.com/UKGovernmentBEIS/inspect_ai/pull/6843). Running this audit against that branch,
   all 24 are graded correctly, and the only other change is that the two hedged variants (`It is either 21 or
   １２.`) are now credited, the same as their ASCII form under #5733.
-- **Across versions:** every grade is identical on 0.3.290, 0.3.295 and 0.3.296 (released 9 December 2026), so none of
-  the tracked issues has been fixed in a release yet.
+- **Across versions:** every grade is identical on 0.3.290, 0.3.295 and 0.3.296. On 0.3.297 (released 9 December
+  2026) exactly three grades change, all of them the #6414 cases, and nothing regresses.
 - **Misgrades in a format the scorer's documentation promises to handle** (*in-contract*):
   - `match(numeric=True)`: 15 of 175. All of them come from one root cause: numbers are compared at 5
     significant digits, so `187503` matches `187500` (#6537, #5567).
@@ -66,7 +69,7 @@ Two sources of cases:
    formats (bare, `ANSWER:`, bold, `\boxed{}`, units, reasoning first, hedged, and others) with correct and wrong
    values. Each format also has a wrong-answer variant, so false passes and false fails are both measured.
    It also covers multiple-choice replies and grader replies.
-2. **Issue-sourced** (`cases/issues.jsonl`): 77 cases taken verbatim from 28 open Inspect AI issues.
+2. **Issue-sourced** (`cases/issues.jsonl`): 77 cases taken verbatim from 28 Inspect AI issues (27 still open).
    `cases/issues_index.json` lists every scorer-related issue reviewed and why any were left out.
 
 ### Labelling policy
