@@ -25,8 +25,12 @@ CAUSES: dict[str, tuple[str, int | None]] = {
         -1,
     ),
     "mc_markdown": (
-        "multiple_choice misses `**ANSWER:** C`, `ANSWER: (C)` and code-span answers",
+        "multiple_choice misses `**ANSWER:** C`, code-span and letter-plus-text answers (`A) 2, C) 5`)",
         6535,
+    ),
+    "mc_prefix": (
+        "multiple_choice keeps only the letters before a `/`, `&` or `;` (`ANSWER: A, C & D` reads as A, C)",
+        6356,
     ),
     "mc_revision": ("multiple_choice keeps an earlier `ANSWER:` over the model's final one", 6534),
     "grader_hedge": ("model_graded_qa credits a hedged `GRADE: C/I`", 6594),
@@ -70,8 +74,11 @@ def cause_of(r: Result) -> str:
         return "target_later"
     if scorer == "math" and any(_non_ascii_digit(ch) for ch in text):
         return "math_nonascii_digits"
-    if cat in ("mc:bold_label", "mc:backticks", "mc:parenthesised", "mc:letter_and_text"):
+    mc_key = cat.split(":", 1)[1] if cat.startswith("mc") else ""
+    if mc_key in ("bold_label", "backticks", "parenthesised", "letter_and_text"):
         return "mc_markdown"
+    if mc_key.startswith(("hedge_slash", "ampersand", "semicolon", "superset_")):
+        return "mc_prefix"
     if cat.startswith("mc:revised"):
         return "mc_revision"
     if cat == "mc:sentence":

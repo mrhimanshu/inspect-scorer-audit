@@ -12,10 +12,10 @@ single, re-runnable measurement.
 
 ## Results
 
-Latest run (`results/REPORT.md`): Inspect AI **0.3.297**, **677 distinct cases** (600 systematic, 77 from issues).
+Latest run (`results/REPORT.md`): Inspect AI **0.3.297**, **721 distinct cases** (641 systematic, 80 from issues).
 
-- **27 of the 28** scorer issues sampled here still reproduce on 0.3.297: 26 misgrade, and #5430 still raises
-  instead of returning a grade. The 28th,
+- **28 of the 29** scorer issues sampled here still reproduce on 0.3.297: 26 misgrade, and two raise instead of
+  returning a grade (#5430 in `math()`, and #5584 when shuffling choices). The 29th,
   [#6414](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6414) (`math()` reading `11010_{2}` and `11010_2`
   differently), was fixed by [#7258](https://github.com/UKGovernmentBEIS/inspect_ai/pull/7258) in 0.3.297, and
   all three of its cases now grade correctly.
@@ -27,6 +27,18 @@ Latest run (`results/REPORT.md`): Inspect AI **0.3.297**, **677 distinct cases**
   １２.`) are now credited, the same as their ASCII form under #5733.
 - **Across versions:** every grade is identical on 0.3.290, 0.3.295 and 0.3.296. On 0.3.297 (released 9 December
   2026) exactly three grades change, all of them the #6414 cases, and nothing regresses.
+- **Multiple-answer and shuffled multiple choice** (added 11 December 2026):
+  - Shuffling is graded correctly. With `Dataset.shuffle_choices()`, every answer that names the right option
+    under its new letter is credited, and an answer that uses the old letter is not.
+  - Shuffling fails before grading when the target is a multi-answer string (`"A,C"`, `"AC"`) or has a stray
+    space (`" C"`), even though `choice()` grades those targets fine unshuffled
+    ([#5584](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5584),
+    [#5824](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5824)).
+  - `multiple_choice(multiple_correct=True)` grades all 10 in-contract formats correctly and misgrades 7 of 28
+    overall. The two false passes are supersets: `ANSWER: A, C & D` and `ANSWER: A, C; D` are read as `A, C`,
+    because parsing stops at the first `&` or `;` (the multi-answer side of
+    [#6356](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6356)). For the same reason `ANSWER: A & C`
+    is read as `A` alone.
 - **Misgrades in a format the scorer's documentation promises to handle** (*in-contract*):
   - `match(numeric=True)`: 15 of 175. All of them come from one root cause: numbers are compared at 5
     significant digits, so `187503` matches `187500` (#6537, #5567).
@@ -46,7 +58,8 @@ Systematic misgrades by root cause:
 | `match(numeric=True)` misses a number glued to a label (`ANSWER:60`) | [#5994](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5994) | 16 | 0 |
 | `match(numeric=True)` can't read `\boxed{}` and grades a reasoning number instead | [#6536](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6536) | 16 | 0 |
 | `match(numeric=True)` compares numbers rounded to 5 significant digits | [#6537](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6537) | 10 | 10 |
-| `multiple_choice` misses `**ANSWER:** C` and code-span answers | [#6535](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6535) | 2 | 0 |
+| `multiple_choice` keeps only the letters before a `/`, `&` or `;` (`ANSWER: A, C & D` reads as `A, C`) | [#6356](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6356) | 6 | 0 |
+| `multiple_choice` misses `**ANSWER:** C`, code-span and letter-plus-text answers (`A) 2, C) 5`) | [#6535](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6535) | 5 | 0 |
 
 The full per-scorer table, every misgrade with an example, and the issue re-check are in
 [`results/REPORT.md`](results/REPORT.md). Every individual decision is in
@@ -65,11 +78,12 @@ and returns a chosen grading reply, so the grade-parsing step is tested in isola
 
 Two sources of cases:
 
-1. **Systematic** (`scorer_audit/systematic.py`, 600 distinct cases): seven numeric answers, each rendered in fourteen realistic
+1. **Systematic** (`scorer_audit/systematic.py`, 641 distinct cases): seven numeric answers, each rendered in fourteen realistic
    formats (bare, `ANSWER:`, bold, `\boxed{}`, units, reasoning first, hedged, and others) with correct and wrong
    values. Each format also has a wrong-answer variant, so false passes and false fails are both measured.
-   It also covers multiple-choice replies and grader replies.
-2. **Issue-sourced** (`cases/issues.jsonl`): 77 cases taken verbatim from 28 Inspect AI issues (27 still open).
+   It also covers multiple-choice replies (single answer, `multiple_correct=True`, and shuffled choices) and
+   grader replies.
+2. **Issue-sourced** (`cases/issues.jsonl`): 80 cases taken verbatim from 29 Inspect AI issues (28 still open).
    `cases/issues_index.json` lists every scorer-related issue reviewed and why any were left out.
 
 ### Labelling policy
@@ -144,8 +158,9 @@ rates over a constructed corpus, not prevalence in real evals.
 ## Limitations
 
 - Completions are written, not sampled from models (see the note under Results).
-- `f1()` is continuous and is not audited. `multiple_choice` with `multiple_correct=True` or shuffled choices
-  is not yet covered.
+- `f1()` is continuous and is not audited.
+- Shuffled cases use one fixed seed, chosen so that every choice moves to a new letter. The `{{Paris}}`
+  placeholder in a shuffled completion stands for the letter the shuffled prompt shows next to Paris.
 - Labels are one grader's judgement. Debatable labels carry a reason in `note`.
 
 ## Independence

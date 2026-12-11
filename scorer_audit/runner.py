@@ -13,7 +13,7 @@ from math import isnan
 from typing import Any
 
 from inspect_ai import Task, eval
-from inspect_ai.dataset import Sample
+from inspect_ai.dataset import MemoryDataset, Sample
 from inspect_ai.model import ModelOutput, get_model
 from inspect_ai.scorer import (
     Scorer,
@@ -29,6 +29,14 @@ from inspect_ai.scorer import (
 from inspect_ai.solver import Solver, generate, multiple_choice
 
 CASE_TAG = re.compile(r"\[case:([A-Za-z0-9_.\-]+)\]")
+# `{{Paris}}` in a completion stands for the letter the prompt shows next to the
+# choice "Paris". Shuffled cases need this, because the letter is only known
+# once the dataset has shuffled the choices.
+CHOICE_REF = re.compile(r"\{\{(.+?)\}\}")
+CHOICE_LINE = re.compile(r"^([A-Z])\) (.*)$", re.MULTILINE)
+# Seed for Dataset.shuffle_choices(). Each shuffled sample is shuffled in its
+# own one-sample dataset, so every case sees the same permutation.
+SHUFFLE_SEED = 4
 
 
 @dataclass(frozen=True)
@@ -72,8 +80,18 @@ SCORERS: dict[str, tuple[Callable[[], Solver], Callable[[], Scorer]]] = {
     "pattern_answer": (generate, lambda: pattern(r"ANSWER:\s*(.+)")),
     "math": (generate, lambda: math()),
     "multiple_choice": (multiple_choice, lambda: choice()),
+    "multiple_choice_multi": (lambda: multiple_choice(multiple_correct=True), lambda: choice()),
+    "multiple_choice_shuffled": (multiple_choice, lambda: choice()),
+    "multiple_choice_multi_shuffled": (
+        lambda: multiple_choice(multiple_correct=True),
+        lambda: choice(),
+    ),
     "model_graded_qa": (generate, lambda: model_graded_qa()),
 }
+
+# Scorer keys whose samples go through Dataset.shuffle_choices() first, the
+# way `shuffle_choices=` on a dataset loader does it.
+SHUFFLED = {"multiple_choice_shuffled", "multiple_choice_multi_shuffled"}
 
 
 @dataclass
@@ -106,9 +124,30 @@ def _lookup(table: dict[str, str]) -> Callable[..., ModelOutput]:
         found = CASE_TAG.search(text)
         if found is None:
             raise RuntimeError("mock model received a prompt without a case tag")
-        return ModelOutput.from_content(model="mockllm", content=table[found.group(1)])
+        content = resolve_choice_refs(table[found.group(1)], text)
+        return ModelOutput.from_content(model="mockllm", content=content)
 
     return respond
+
+
+def resolve_choice_refs(completion: str, prompt: str) -> str:
+    """Replace each `{{choice text}}` with the letter the prompt shows for it."""
+    if "{{" not in completion:
+        return completion
+    letters = {value: letter for letter, value in CHOICE_LINE.findall(prompt)}
+
+    def letter(m: re.Match[str]) -> str:
+        if m.group(1) not in letters:
+            raise RuntimeError(f"choice {m.group(1)!r} is not in the prompt")
+        return letters[m.group(1)]
+
+    return CHOICE_REF.sub(letter, completion)
+
+
+def _shuffle(sample: Sample) -> Sample:
+    dataset = MemoryDataset([sample])
+    dataset.shuffle_choices(seed=SHUFFLE_SEED)
+    return dataset[0]
 
 
 def _normalise(value: Any) -> str:
@@ -135,15 +174,23 @@ def run_cases(cases: list[Case]) -> list[Result]:
 
     for key, group in by_scorer.items():
         solver_factory, scorer_factory = SCORERS[key]
-        samples = [
-            Sample(
+        samples = []
+        for c in group:
+            sample = Sample(
                 id=c.id,
                 input=f"[case:{c.id}] Answer the question.",
                 target=c.target,
                 choices=c.choices,
             )
-            for c in group
-        ]
+            if key in SHUFFLED:
+                try:
+                    sample = _shuffle(sample)
+                except ValueError as e:  # the dataset fails to load, before any grading
+                    results[c.id] = Result(c, "E", None, f"shuffle_choices: {e}")
+                    continue
+            samples.append(sample)
+        if not samples:
+            continue
         model = get_model(
             "mockllm/model",
             custom_outputs=_lookup({c.id: c.completion for c in group}),

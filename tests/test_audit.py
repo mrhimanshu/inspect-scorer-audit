@@ -8,9 +8,10 @@ well formed, so the reported numbers mean what the README says.
 from __future__ import annotations
 
 import pytest
+from inspect_ai.dataset import Sample
 
 from scorer_audit.issues import IN_CONTRACT, issue_cases
-from scorer_audit.runner import SCORERS, Case, run_cases
+from scorer_audit.runner import SCORERS, Case, _shuffle, resolve_choice_refs, run_cases
 from scorer_audit.systematic import all_cases
 
 
@@ -68,3 +69,43 @@ def test_harness_grades_through_real_pipeline(case: Case, credited: bool) -> Non
     assert result.error is None
     assert result.credited is credited
     assert not result.misgraded
+
+
+def test_shuffle_seed_moves_every_choice() -> None:
+    """Shuffled cases only test the remapping if no choice keeps its letter."""
+    choices = ["w", "x", "y", "z"]
+    shuffled = _shuffle(Sample(input="q", choices=choices, target="A"))
+    assert all(a != b for a, b in zip(shuffled.choices or [], choices))
+
+
+def test_choice_refs_resolve_to_the_letter_in_the_prompt() -> None:
+    prompt = "Question\n\nA) Rome\nB) Paris\nC) Berlin"
+    assert resolve_choice_refs("ANSWER: {{Paris}}, {{Rome}}", prompt) == "ANSWER: B, A"
+    assert resolve_choice_refs("ANSWER: C", prompt) == "ANSWER: C"
+    with pytest.raises(RuntimeError):
+        resolve_choice_refs("ANSWER: {{Madrid}}", prompt)
+
+
+def test_shuffled_case_is_graded_under_its_new_letter() -> None:
+    right = Case(
+        "h.shuffled.ok",
+        "multiple_choice_shuffled",
+        "C",
+        "ANSWER: {{Paris}}",
+        "C",
+        "harness",
+        choices=["Berlin", "Madrid", "Paris", "Rome"],
+    )
+    # "C" is Paris before shuffling but another city after it.
+    stale = Case(
+        "h.shuffled.stale",
+        "multiple_choice_shuffled",
+        "C",
+        "ANSWER: C",
+        "I",
+        "harness",
+        choices=["Berlin", "Madrid", "Paris", "Rome"],
+    )
+    ok, bad = run_cases([right, stale])
+    assert ok.credited and ok.error is None
+    assert not bad.credited and bad.error is None

@@ -357,8 +357,8 @@
   ],
   "created_at": "2026-09-27T02:05:01Z",
   "author": "WatchTree-19",
-  "included": false,
-  "skip_reason": "shuffled choices / multi-answer crash, no grading decision"
+  "included": true,
+  "skip_reason": null
  },
  {
   "number": 5276,

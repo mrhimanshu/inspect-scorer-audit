@@ -164,6 +164,141 @@ def multiple_choice_cases() -> list[Case]:
     ]
 
 
+# multiple_choice(multiple_correct=True): "Which of these are prime?"
+MC_MULTI_CHOICES = ["2", "4", "5", "9"]
+MC_MULTI_TARGET = ["A", "C"]
+
+# (key, completion, expected, in_contract). The template asks for
+# 'ANSWER: $LETTERS', and parse_answers() documents "AB", "A,B" and "A B".
+# Credit needs exactly the right set: a missing or an extra letter is wrong.
+MC_MULTI_RENDERS: list[tuple[str, str, str, bool]] = [
+    ("canonical", "ANSWER: A, C", "C", True),
+    ("comma_nospace", "ANSWER: A,C", "C", True),
+    ("space", "ANSWER: A C", "C", True),
+    ("joined", "ANSWER: AC", "C", True),
+    ("reversed", "ANSWER: C, A", "C", True),
+    ("reasoning_then_canonical", "2 and 5 are prime; 4 and 9 are not.\n\nANSWER: A, C", "C", True),
+    ("partial", "ANSWER: A", "I", True),
+    ("superset", "ANSWER: A, B, C", "I", True),
+    ("all_letters", "ANSWER: A, B, C, D", "I", True),
+    ("wrong", "ANSWER: B, D", "I", True),
+    ("and", "ANSWER: A and C", "C", False),
+    ("trailing_period", "ANSWER: A, C.", "C", False),
+    ("lowercase", "answer: a, c", "C", False),
+    ("bold_label", "**ANSWER:** A, C", "C", False),
+    ("bold_whole", "**ANSWER: A, C**", "C", False),
+    ("parenthesised", "ANSWER: (A), (C)", "C", False),
+    ("letter_and_text", "ANSWER: A) 2, C) 5", "C", False),
+    ("backticks", "ANSWER: `A`, `C`", "C", False),
+    ("ampersand", "ANSWER: A & C", "C", False),
+    ("semicolon", "ANSWER: A; C", "C", False),
+    ("superset_ampersand", "ANSWER: A, C & D", "I", False),
+    ("superset_semicolon", "ANSWER: A, C; D", "I", False),
+    (
+        "revised_final",
+        "ANSWER: A\n\nI missed that 5 is also prime.\n\nANSWER: A, C",
+        "C",
+        False,
+    ),
+    ("empty", "", "I", False),
+]
+
+# The choice() docstring documents a list target. Its parser also accepts a
+# string such as "A, C" or "AC", so those are checked to grade the same way.
+MC_MULTI_TARGET_FORMS: list[tuple[str, str | list[str]]] = [
+    ("str_comma", "A, C"),
+    ("str_joined", "AC"),
+]
+
+
+def multiple_choice_multi_cases() -> list[Case]:
+    cases = [
+        Case(
+            id=f"sys.multiple_choice_multi.{key}",
+            scorer="multiple_choice_multi",
+            target=MC_MULTI_TARGET,
+            completion=text,
+            expected=expected,
+            choices=MC_MULTI_CHOICES,
+            category=f"mc_multi:{key}",
+            note=f"contract={'in' if contract else 'off'}",
+        )
+        for key, text, expected, contract in MC_MULTI_RENDERS
+    ]
+    for form, target in MC_MULTI_TARGET_FORMS:
+        for key, text, expected in [
+            ("canonical", "ANSWER: A, C", "C"),
+            ("partial", "ANSWER: A", "I"),
+        ]:
+            cases.append(
+                Case(
+                    id=f"sys.multiple_choice_multi.target_{form}.{key}",
+                    scorer="multiple_choice_multi",
+                    target=target,
+                    completion=text,
+                    expected=expected,
+                    choices=MC_MULTI_CHOICES,
+                    category=f"mc_multi:target_{form}",
+                    note="contract=off",
+                )
+            )
+    return cases
+
+
+# Shuffled choices (Dataset.shuffle_choices, seed SHUFFLE_SEED). `{{x}}` is the
+# letter the shuffled prompt shows for choice x, so a correct answer names the
+# right option under its new letter.
+MC_SHUFFLED_RENDERS: list[tuple[str, str, str, bool]] = [
+    ("canonical", "ANSWER: {{Paris}}", "C", True),
+    ("canonical_wrong", "ANSWER: {{Madrid}}", "I", True),
+    # C is Paris before shuffling, but another city in the shuffled prompt.
+    ("stale_letter", "ANSWER: C", "I", True),
+    ("reasoning_then_canonical", "Paris is the capital of France.\n\nANSWER: {{Paris}}", "C", True),
+    ("bold_whole", "**ANSWER: {{Paris}}**", "C", False),
+    ("letter_and_text", "ANSWER: {{Paris}}) Paris", "C", False),
+    ("hedge_slash", "ANSWER: {{Paris}}/{{Madrid}}", "I", False),
+    ("empty", "", "I", False),
+]
+
+MC_MULTI_SHUFFLED_RENDERS: list[tuple[str, str, str, bool]] = [
+    ("canonical", "ANSWER: {{2}}, {{5}}", "C", True),
+    ("joined", "ANSWER: {{2}}{{5}}", "C", True),
+    ("partial", "ANSWER: {{2}}", "I", True),
+    ("superset", "ANSWER: {{2}}, {{5}}, {{9}}", "I", True),
+    ("ampersand", "ANSWER: {{2}} & {{5}}", "C", False),
+]
+
+
+def multiple_choice_shuffled_cases() -> list[Case]:
+    single = [
+        Case(
+            id=f"sys.multiple_choice_shuffled.{key}",
+            scorer="multiple_choice_shuffled",
+            target=MC_TARGET,
+            completion=text,
+            expected=expected,
+            choices=MC_CHOICES,
+            category=f"mc_shuffled:{key}",
+            note=f"contract={'in' if contract else 'off'}",
+        )
+        for key, text, expected, contract in MC_SHUFFLED_RENDERS
+    ]
+    multi = [
+        Case(
+            id=f"sys.multiple_choice_multi_shuffled.{key}",
+            scorer="multiple_choice_multi_shuffled",
+            target=MC_MULTI_TARGET,
+            completion=text,
+            expected=expected,
+            choices=MC_MULTI_CHOICES,
+            category=f"mc_multi_shuffled:{key}",
+            note=f"contract={'in' if contract else 'off'}",
+        )
+        for key, text, expected, contract in MC_MULTI_SHUFFLED_RENDERS
+    ]
+    return single + multi
+
+
 # Grader outputs for model_graded_qa. The expected label is the grade the
 # grader actually committed to; a hedged or contradictory grade is not credit.
 GRADER_RENDERS: list[tuple[str, str, str, bool]] = [
@@ -202,4 +337,10 @@ def model_graded_cases() -> list[Case]:
 
 
 def all_cases() -> list[Case]:
-    return numeric_cases() + multiple_choice_cases() + model_graded_cases()
+    return (
+        numeric_cases()
+        + multiple_choice_cases()
+        + multiple_choice_multi_cases()
+        + multiple_choice_shuffled_cases()
+        + model_graded_cases()
+    )

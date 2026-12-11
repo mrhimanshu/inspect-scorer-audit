@@ -1,6 +1,6 @@
 # Inspect AI scorer audit
 
-Inspect AI version: `0.3.297`. Cases: 677.
+Inspect AI version: `0.3.297`. Cases: 721.
 
 A misgrade is a grade that differs from the label a careful human grader
 would give. *False pass* credits a wrong answer; *false fail* rejects a
@@ -22,6 +22,9 @@ documents, so misgrades there are defects rather than robustness gaps.
 | `math` | 303 | 54/301 (17.9%) | 23 | 31 | 2/142 (1.4%) | 0 | 2 |
 | `model_graded_qa` | 13 | 4/13 (30.8%) | 4 | 0 | 0/3 (0.0%) | 1 | 0 |
 | `multiple_choice` | 30 | 16/30 (53.3%) | 4 | 12 | 0/3 (0.0%) | 0 | 0 |
+| `multiple_choice_multi` | 28 | 7/28 (25.0%) | 2 | 5 | 0/10 (0.0%) | 0 | 0 |
+| `multiple_choice_multi_shuffled` | 7 | 1/5 (20.0%) | 0 | 1 | 0/4 (0.0%) | 0 | 2 |
+| `multiple_choice_shuffled` | 9 | 1/8 (12.5%) | 1 | 0 | 0/4 (0.0%) | 0 | 1 |
 
 ## Systematic misgrades by root cause
 
@@ -34,7 +37,8 @@ documents, so misgrades there are defects rather than robustness gaps.
 | match(numeric=True) misses a number glued to a label or `=` (`ANSWER:60`) | [#5994](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5994) | 16 | 0 |
 | match(numeric=True) can't read `\boxed{}` and grades a reasoning number instead | [#6536](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6536) | 16 | 0 |
 | match(numeric=True) compares numbers rounded to 5 significant digits | [#6537](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6537) | 10 | 10 |
-| multiple_choice misses `**ANSWER:** C`, `ANSWER: (C)` and code-span answers | [#6535](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6535) | 2 | 0 |
+| multiple_choice keeps only the letters before a `/`, `&` or `;` (`ANSWER: A, C & D` reads as A, C) | [#6356](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6356) | 6 | 0 |
+| multiple_choice misses `**ANSWER:** C`, code-span and letter-plus-text answers (`A) 2, C) 5`) | [#6535](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6535) | 5 | 0 |
 | other format (see results.jsonl) | unattributed | 1 | 0 |
 | multiple_choice requires an `ANSWER:` line (documented template) | documented behaviour | 1 | 0 |
 | multiple_choice keeps an earlier `ANSWER:` over the model's final one | [#6534](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6534) | 1 | 0 |
@@ -105,6 +109,15 @@ documents, so misgrades there are defects rather than robustness gaps.
 | `multiple_choice` | mc:bold_label | 1/1 | false_fail | `**ANSWER:** C` → I (target `C`) |
 | `multiple_choice` | mc:revised_final_bold | 1/1 | false_fail | `ANSWER: B⏎⏎On reflection:⏎⏎**ANSWER: C**` → I (target `C`) |
 | `multiple_choice` | mc:sentence | 1/1 | false_fail | `The correct answer is C.` → I (target `C`) |
+| `multiple_choice_multi` | mc_multi:ampersand | 1/1 | false_fail | `ANSWER: A & C` → I (target `['A', 'C']`) |
+| `multiple_choice_multi` | mc_multi:backticks | 1/1 | false_fail | `ANSWER: `A`, `C`` → I (target `['A', 'C']`) |
+| `multiple_choice_multi` | mc_multi:bold_label | 1/1 | false_fail | `**ANSWER:** A, C` → I (target `['A', 'C']`) |
+| `multiple_choice_multi` | mc_multi:letter_and_text | 1/1 | false_fail | `ANSWER: A) 2, C) 5` → I (target `['A', 'C']`) |
+| `multiple_choice_multi` | mc_multi:semicolon | 1/1 | false_fail | `ANSWER: A; C` → I (target `['A', 'C']`) |
+| `multiple_choice_multi` | mc_multi:superset_ampersand | 1/1 | false_pass | `ANSWER: A, C & D` → C (target `['A', 'C']`) |
+| `multiple_choice_multi` | mc_multi:superset_semicolon | 1/1 | false_pass | `ANSWER: A, C; D` → C (target `['A', 'C']`) |
+| `multiple_choice_multi_shuffled` | mc_multi_shuffled:ampersand | 1/1 | false_fail | `ANSWER: {{2}} & {{5}}` → I (target `['A', 'C']`) |
+| `multiple_choice_shuffled` | mc_shuffled:hedge_slash | 1/1 | false_pass | `ANSWER: {{Paris}}/{{Madrid}}` → C (target `C`) |
 
 ## Reported issues re-checked on this version
 
@@ -187,8 +200,14 @@ documents, so misgrades there are defects rather than robustness gaps.
 | [#5055](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5055) | `issue.5055.letter_bold` | C | I | yes |
 | [#5055](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5055) | `issue.5055.word_latex` | C | I | yes |
 | [#5055](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5055) | `issue.5055.line_bold` | C | I | yes |
+| [#5584](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5584) | `issue.5584.shuffle_multi_target_comma` | C | E | error |
+| [#5584](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5584) | `issue.5584.shuffle_multi_target_joined` | C | E | error |
+| [#5824](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5824) | `issue.5824.padded_target_shuffle` | C | E | error |
 
 ## Scoring errors
 
 - `issue.5430.open_interval_prose`: _MathUnsafeError('expression contains non-mathematical code syntax')
 - `issue.5430.singular_det`: _MathLimitError('expression requests an eager mathematical operation')
+- `issue.5584.shuffle_multi_target_comma`: shuffle_choices: Unexpected multiple choice answer: A,C (must be a letter or number)
+- `issue.5584.shuffle_multi_target_joined`: shuffle_choices: Unexpected multiple choice answer: AC (must be a letter or number)
+- `issue.5824.padded_target_shuffle`: shuffle_choices: Unexpected multiple choice answer:  C (must be a letter or number)
