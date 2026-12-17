@@ -12,13 +12,25 @@ single, re-runnable measurement.
 
 ## Results
 
-Latest run (`results/REPORT.md`): Inspect AI **0.3.297**, **721 distinct cases** (641 systematic, 80 from issues).
+Latest run (`results/REPORT.md`): Inspect AI **0.3.298**, **721 distinct cases** (641 systematic, 80 from issues).
 
-- **28 of the 29** scorer issues sampled here still reproduce on 0.3.297: 26 misgrade, and two raise instead of
-  returning a grade (#5430 in `math()`, and #5584 when shuffling choices). The 29th,
-  [#6414](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6414) (`math()` reading `11010_{2}` and `11010_2`
-  differently), was fixed by [#7258](https://github.com/UKGovernmentBEIS/inspect_ai/pull/7258) in 0.3.297, and
-  all three of its cases now grade correctly.
+- **25 of the 29** scorer issues sampled here still reproduce on 0.3.298: 24 misgrade, and #5584 raises when
+  shuffling choices instead of returning a grade. Four are fixed, and every one of their cases now grades
+  correctly:
+  - [#6414](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6414) (`math()` reading `11010_{2}` and
+    `11010_2` differently), by [#7258](https://github.com/UKGovernmentBEIS/inspect_ai/pull/7258) in 0.3.297.
+  - [#6356](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6356) (hedged `ANSWER: A/B` credited for `A`,
+    and multi-answer parsing stopping at `&` or `;`), by
+    [#7238](https://github.com/UKGovernmentBEIS/inspect_ai/pull/7238) in 0.3.298.
+  - [#6537](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6537) (`match(numeric=True)` comparing at 5
+    significant digits, so `187503` matched `187500`), by
+    [#7325](https://github.com/UKGovernmentBEIS/inspect_ai/pull/7325) in 0.3.298, for integers.
+  - [#5430](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5430) (`math()` raising on rejected fallback
+    candidates), by [#7327](https://github.com/UKGovernmentBEIS/inspect_ai/pull/7327) in 0.3.298. Both cases now
+    grade `I` instead of erroring.
+  - The decimal side of [#5567](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5567) is still there:
+    `3.141592` is credited against target `3.14159`. #5567 was closed as a duplicate of #6537, and #7325 lists
+    non-integers as a known limitation, so this audit has not filed it again.
 - **One finding from this audit:** `math()` rejects correct answers written in full-width (`１２`) or Arabic-Indic
   (`١٢`) digits, which `match(numeric=True)` accepts. That's 24 misgrades across formats. Reported as
   [#6611](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6611); a fix is under review in
@@ -26,7 +38,9 @@ Latest run (`results/REPORT.md`): Inspect AI **0.3.297**, **721 distinct cases**
   all 24 are graded correctly, and the only other change is that the two hedged variants (`It is either 21 or
   １２.`) are now credited, the same as their ASCII form under #5733.
 - **Across versions:** every grade is identical on 0.3.290, 0.3.295 and 0.3.296. On 0.3.297 (released 9 December
-  2026) exactly three grades change, all of them the #6414 cases, and nothing regresses.
+  2026) exactly three grades change, all of them the #6414 cases. On 0.3.298 (released 16 December 2026) 27 grades
+  change: 25 misgrades become correct grades (#6356, #6537 and the integer side of #5567), and the two #5430
+  cases grade instead of raising. One more case still grades the same but now stores no answer. Nothing regresses.
 - **Multiple-answer and shuffled multiple choice** (added 11 December 2026):
   - Shuffling is graded correctly. With `Dataset.shuffle_choices()`, every answer that names the right option
     under its new letter is credited, and an answer that uses the old letter is not.
@@ -34,14 +48,13 @@ Latest run (`results/REPORT.md`): Inspect AI **0.3.297**, **721 distinct cases**
     space (`" C"`), even though `choice()` grades those targets fine unshuffled
     ([#5584](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5584),
     [#5824](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5824)).
-  - `multiple_choice(multiple_correct=True)` grades all 10 in-contract formats correctly and misgrades 7 of 28
-    overall. The two false passes are supersets: `ANSWER: A, C & D` and `ANSWER: A, C; D` are read as `A, C`,
-    because parsing stops at the first `&` or `;` (the multi-answer side of
-    [#6356](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6356)). For the same reason `ANSWER: A & C`
-    is read as `A` alone.
+  - `multiple_choice(multiple_correct=True)` grades all 10 in-contract formats correctly and misgrades 3 of 28
+    overall, all from #6535 (bold label, code spans, letter plus text). On 0.3.297 it misgraded 7: the supersets
+    `ANSWER: A, C & D` and `ANSWER: A, C; D` were read as `A, C`, and `ANSWER: A & C` as `A`. Since #7238
+    (0.3.298) all four are graded correctly, and so is the shuffled `&` case.
 - **Misgrades in a format the scorer's documentation promises to handle** (*in-contract*):
-  - `match(numeric=True)`: 15 of 175. All of them come from one root cause: numbers are compared at 5
-    significant digits, so `187503` matches `187500` (#6537, #5567).
+  - `match(numeric=True)`: 0 of 175, down from 15 on 0.3.297. All 15 were integers compared at 5 significant
+    digits (#6537), fixed by #7325.
   - `math()`: 2 of 142 (#6016, #5733).
 - Most misgrades are robustness gaps or documented behaviour rather than defects. `match(location="end")`
   grades the last number by design, and only `$ € £` are documented currency symbols. These are listed
@@ -57,8 +70,6 @@ Systematic misgrades by root cause:
 | `math()` falls back to the last number in prose, so hedges and restated quantities pass | [#5733](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5733) | 17 | 0 |
 | `match(numeric=True)` misses a number glued to a label (`ANSWER:60`) | [#5994](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5994) | 16 | 0 |
 | `match(numeric=True)` can't read `\boxed{}` and grades a reasoning number instead | [#6536](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6536) | 16 | 0 |
-| `match(numeric=True)` compares numbers rounded to 5 significant digits | [#6537](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6537) | 10 | 10 |
-| `multiple_choice` keeps only the letters before a `/`, `&` or `;` (`ANSWER: A, C & D` reads as `A, C`) | [#6356](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6356) | 6 | 0 |
 | `multiple_choice` misses `**ANSWER:** C`, code-span and letter-plus-text answers (`A) 2, C) 5`) | [#6535](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6535) | 5 | 0 |
 
 The full per-scorer table, every misgrade with an example, and the issue re-check are in
@@ -83,7 +94,7 @@ Two sources of cases:
    values. Each format also has a wrong-answer variant, so false passes and false fails are both measured.
    It also covers multiple-choice replies (single answer, `multiple_correct=True`, and shuffled choices) and
    grader replies.
-2. **Issue-sourced** (`cases/issues.jsonl`): 80 cases taken verbatim from 29 Inspect AI issues (28 still open).
+2. **Issue-sourced** (`cases/issues.jsonl`): 80 cases taken verbatim from 29 Inspect AI issues (24 still open).
    `cases/issues_index.json` lists every scorer-related issue reviewed and why any were left out.
 
 ### Labelling policy

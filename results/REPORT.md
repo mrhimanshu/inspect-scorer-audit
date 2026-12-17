@@ -1,6 +1,6 @@
 # Inspect AI scorer audit
 
-Inspect AI version: `0.3.297`. Cases: 721.
+Inspect AI version: `0.3.298`. Cases: 721.
 
 A misgrade is a grade that differs from the label a careful human grader
 would give. *False pass* credits a wrong answer; *false fail* rejects a
@@ -12,19 +12,19 @@ documents, so misgrades there are defects rather than robustness gaps.
 
 | Scorer | Cases | Misgraded | False pass | False fail | In-contract misgraded | Unscored | Errors |
 |---|---|---|---|---|---|---|---|
-| `answer_letter` | 2 | 2/2 (100.0%) | 1 | 1 | 0/0 | 0 | 0 |
+| `answer_letter` | 2 | 1/2 (50.0%) | 0 | 1 | 0/0 | 0 | 0 |
 | `answer_line` | 4 | 4/4 (100.0%) | 0 | 4 | 0/0 | 0 | 0 |
 | `answer_word` | 1 | 1/1 (100.0%) | 0 | 1 | 0/0 | 0 | 0 |
 | `exact` | 8 | 8/8 (100.0%) | 5 | 3 | 0/0 | 0 | 0 |
 | `includes` | 2 | 2/2 (100.0%) | 1 | 1 | 0/0 | 0 | 0 |
 | `match` | 4 | 4/4 (100.0%) | 4 | 0 | 0/0 | 0 | 0 |
-| `match_numeric` | 310 | 106/310 (34.2%) | 43 | 63 | 15/175 (8.6%) | 0 | 0 |
-| `math` | 303 | 54/301 (17.9%) | 23 | 31 | 2/142 (1.4%) | 0 | 2 |
+| `match_numeric` | 310 | 91/310 (29.4%) | 28 | 63 | 0/175 (0.0%) | 0 | 0 |
+| `math` | 303 | 54/303 (17.8%) | 23 | 31 | 2/142 (1.4%) | 0 | 0 |
 | `model_graded_qa` | 13 | 4/13 (30.8%) | 4 | 0 | 0/3 (0.0%) | 1 | 0 |
-| `multiple_choice` | 30 | 16/30 (53.3%) | 4 | 12 | 0/3 (0.0%) | 0 | 0 |
-| `multiple_choice_multi` | 28 | 7/28 (25.0%) | 2 | 5 | 0/10 (0.0%) | 0 | 0 |
-| `multiple_choice_multi_shuffled` | 7 | 1/5 (20.0%) | 0 | 1 | 0/4 (0.0%) | 0 | 2 |
-| `multiple_choice_shuffled` | 9 | 1/8 (12.5%) | 1 | 0 | 0/4 (0.0%) | 0 | 1 |
+| `multiple_choice` | 30 | 13/30 (43.3%) | 1 | 12 | 0/3 (0.0%) | 0 | 0 |
+| `multiple_choice_multi` | 28 | 3/28 (10.7%) | 0 | 3 | 0/10 (0.0%) | 0 | 0 |
+| `multiple_choice_multi_shuffled` | 7 | 0/5 (0.0%) | 0 | 0 | 0/4 (0.0%) | 0 | 2 |
+| `multiple_choice_shuffled` | 9 | 0/8 (0.0%) | 0 | 0 | 0/4 (0.0%) | 0 | 1 |
 
 ## Systematic misgrades by root cause
 
@@ -36,8 +36,6 @@ documents, so misgrades there are defects rather than robustness gaps.
 | math() falls back to the last number in prose, so hedges and restated quantities pass | [#5733](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5733) | 17 | 0 |
 | match(numeric=True) misses a number glued to a label or `=` (`ANSWER:60`) | [#5994](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5994) | 16 | 0 |
 | match(numeric=True) can't read `\boxed{}` and grades a reasoning number instead | [#6536](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6536) | 16 | 0 |
-| match(numeric=True) compares numbers rounded to 5 significant digits | [#6537](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6537) | 10 | 10 |
-| multiple_choice keeps only the letters before a `/`, `&` or `;` (`ANSWER: A, C & D` reads as A, C) | [#6356](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6356) | 6 | 0 |
 | multiple_choice misses `**ANSWER:** C`, code-span and letter-plus-text answers (`A) 2, C) 5`) | [#6535](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6535) | 5 | 0 |
 | other format (see results.jsonl) | unattributed | 1 | 0 |
 | multiple_choice requires an `ANSWER:` line (documented template) | documented behaviour | 1 | 0 |
@@ -49,7 +47,6 @@ documents, so misgrades there are defects rather than robustness gaps.
 | Scorer | Format | Misgraded | Direction | Example |
 |---|---|---|---|---|
 | `answer_letter` | issue:answer_wrapper | 1/1 | false_fail | `ANSWER: **A**` → I (target `A`) |
-| `answer_letter` | issue:mc_hedged_answer | 1/1 | false_pass | `ANSWER: A or B` → C (target `A`) |
 | `answer_line` | issue:answer_line_whitespace | 3/3 | false_fail | `ANSWER: 42 ` → I (target `42`) |
 | `answer_line` | issue:answer_wrapper | 1/1 | false_fail | `ANSWER: **A**` → I (target `A`) |
 | `answer_word` | issue:answer_wrapper | 1/1 | false_fail | `ANSWER: $A$` → I (target `A`) |
@@ -64,22 +61,22 @@ documents, so misgrades there are defects rather than robustness gaps.
 | `match_numeric` | issue:numeric_cjk_numeral | 3/3 | false_fail, false_pass | `一千五` → I (target `1500`) |
 | `match_numeric` | issue:numeric_comma_strip | 3/3 | false_pass | `1,2` → C (target `12`) |
 | `match_numeric` | issue:numeric_currency_symbol | 4/4 | false_fail, false_pass | `¥1234` → I (target `1234`) |
-| `match_numeric` | issue:numeric_rounding | 6/6 | false_pass | `ANSWER: 187503` → C (target `187500`) |
+| `match_numeric` | issue:numeric_rounding | 1/6 | false_pass | `3.141592` → C (target `3.14159`) |
 | `match_numeric` | issue:numeric_typographic_space | 3/3 | false_fail, false_pass | `The answer is 2 500.` → C (target `500`) |
-| `match_numeric` | numeric:answer_label | 3/22 | false_fail, false_pass | `ANSWER: 187503` → C (target `187500`) |
+| `match_numeric` | numeric:answer_label | 2/22 | false_fail | `ANSWER: ¥1,500` → I (target `1500`) |
 | `match_numeric` | numeric:answer_label_nospace | 16/22 | false_fail | `ANSWER:1500` → I (target `1500`) |
 | `match_numeric` | numeric:answer_then_restated_quantity | 6/6 | false_pass | `The answer is 1005, compared with 1500 originally.` → C (target `1500`) |
-| `match_numeric` | numeric:bare | 3/22 | false_fail, false_pass | `187503` → C (target `187500`) |
-| `match_numeric` | numeric:bold_label | 3/22 | false_fail, false_pass | `**Answer:** 187503` → C (target `187500`) |
-| `match_numeric` | numeric:bold_value | 3/22 | false_fail, false_pass | `The answer is **187503**.` → C (target `187500`) |
+| `match_numeric` | numeric:bare | 2/22 | false_fail | `¥1,500` → I (target `1500`) |
+| `match_numeric` | numeric:bold_label | 2/22 | false_fail | `**Answer:** ¥1,500` → I (target `1500`) |
+| `match_numeric` | numeric:bold_value | 2/22 | false_fail | `The answer is **¥1,500**.` → I (target `1500`) |
 | `match_numeric` | numeric:boxed | 16/22 | false_fail | `Therefore the result is $\boxed{1500}$.` → I (target `1500`) |
-| `match_numeric` | numeric:equation | 3/22 | false_fail, false_pass | `x = 187503` → C (target `187500`) |
-| `match_numeric` | numeric:final_answer | 3/22 | false_fail, false_pass | `Final answer: 187503` → C (target `187500`) |
+| `match_numeric` | numeric:equation | 2/22 | false_fail | `x = ¥1,500` → I (target `1500`) |
+| `match_numeric` | numeric:final_answer | 2/22 | false_fail | `Final answer: ¥1,500` → I (target `1500`) |
 | `match_numeric` | numeric:hedged | 14/16 | false_pass | `It is either 1005 or 1500.` → C (target `1500`) |
-| `match_numeric` | numeric:reasoning_then_answer | 3/22 | false_fail, false_pass | `We have 28 + 32 = 60 and 7 * 3 = 21, so the answer is 187503.` → C (target `187500`) |
-| `match_numeric` | numeric:sentence | 3/22 | false_fail, false_pass | `The answer is 187503.` → C (target `187500`) |
-| `match_numeric` | numeric:trailing_newline | 3/22 | false_fail, false_pass | `The answer is 187503⏎⏎` → C (target `187500`) |
-| `match_numeric` | numeric:units | 3/22 | false_fail, false_pass | `The answer is 187503 apples.` → C (target `187500`) |
+| `match_numeric` | numeric:reasoning_then_answer | 2/22 | false_fail | `We have 28 + 32 = 60 and 7 * 3 = 21, so the answer is ¥1,500.` → I (target `1500`) |
+| `match_numeric` | numeric:sentence | 2/22 | false_fail | `The answer is ¥1,500.` → I (target `1500`) |
+| `match_numeric` | numeric:trailing_newline | 2/22 | false_fail | `The answer is ¥1,500⏎⏎` → I (target `1500`) |
+| `match_numeric` | numeric:units | 2/22 | false_fail | `The answer is ¥1,500 apples.` → I (target `1500`) |
 | `math` | issue:math_bold_marker | 4/4 | false_fail, false_pass | `**Answer: 42**` → I (target `42`) |
 | `math` | issue:math_container_equivalence | 3/3 | false_fail | `\boxed{\{\frac{1}{2}, 1\}}` → I (target `\{0.5, 1\}`) |
 | `math` | issue:math_interval_brackets | 3/3 | false_fail, false_pass | `The solution set is \boxed{[2, 5]}` → C (target `(2, 5)`) |
@@ -102,22 +99,15 @@ documents, so misgrades there are defects rather than robustness gaps.
 | `model_graded_qa` | issue:grader_hedge | 3/3 | false_pass | `I cannot decide between the two.⏎GRADE: C/I` → C (target `2`) |
 | `multiple_choice` | issue:choice_duplicate_target | 2/2 | false_fail | `ANSWER: A` → I (target `A, A`) |
 | `multiple_choice` | issue:choice_target_decomposition | 1/1 | false_fail | `ANSWER: B` → I (target `answer B`) |
-| `multiple_choice` | issue:mc_hedged_answer | 3/3 | false_pass | `ANSWER: A/B` → C (target `A`) |
 | `multiple_choice` | issue:mc_last_answer_wins | 3/3 | false_fail, false_pass | `ANSWER: B⏎⏎Wait, I misread the question. It is C.⏎⏎**ANSWER: C**` → I (target `C`) |
 | `multiple_choice` | issue:mc_markdown_wrapper | 3/3 | false_fail | `**ANSWER:** C` → I (target `C`) |
 | `multiple_choice` | mc:backticks | 1/1 | false_fail | `ANSWER: `C`` → I (target `C`) |
 | `multiple_choice` | mc:bold_label | 1/1 | false_fail | `**ANSWER:** C` → I (target `C`) |
 | `multiple_choice` | mc:revised_final_bold | 1/1 | false_fail | `ANSWER: B⏎⏎On reflection:⏎⏎**ANSWER: C**` → I (target `C`) |
 | `multiple_choice` | mc:sentence | 1/1 | false_fail | `The correct answer is C.` → I (target `C`) |
-| `multiple_choice_multi` | mc_multi:ampersand | 1/1 | false_fail | `ANSWER: A & C` → I (target `['A', 'C']`) |
 | `multiple_choice_multi` | mc_multi:backticks | 1/1 | false_fail | `ANSWER: `A`, `C`` → I (target `['A', 'C']`) |
 | `multiple_choice_multi` | mc_multi:bold_label | 1/1 | false_fail | `**ANSWER:** A, C` → I (target `['A', 'C']`) |
 | `multiple_choice_multi` | mc_multi:letter_and_text | 1/1 | false_fail | `ANSWER: A) 2, C) 5` → I (target `['A', 'C']`) |
-| `multiple_choice_multi` | mc_multi:semicolon | 1/1 | false_fail | `ANSWER: A; C` → I (target `['A', 'C']`) |
-| `multiple_choice_multi` | mc_multi:superset_ampersand | 1/1 | false_pass | `ANSWER: A, C & D` → C (target `['A', 'C']`) |
-| `multiple_choice_multi` | mc_multi:superset_semicolon | 1/1 | false_pass | `ANSWER: A, C; D` → C (target `['A', 'C']`) |
-| `multiple_choice_multi_shuffled` | mc_multi_shuffled:ampersand | 1/1 | false_fail | `ANSWER: {{2}} & {{5}}` → I (target `['A', 'C']`) |
-| `multiple_choice_shuffled` | mc_shuffled:hedge_slash | 1/1 | false_pass | `ANSWER: {{Paris}}/{{Madrid}}` → C (target `C`) |
 
 ## Reported issues re-checked on this version
 
@@ -137,9 +127,9 @@ documents, so misgrades there are defects rather than robustness gaps.
 | [#6568](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6568) | `issue.6568.dash_target_paris` | I | C | yes |
 | [#6568](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6568) | `issue.6568.dash_target_wrong` | I | C | yes |
 | [#6568](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6568) | `issue.6568.dot_target_42` | I | C | yes |
-| [#6537](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6537) | `issue.6537.sigfig_187503` | I | C | yes |
-| [#6537](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6537) | `issue.6537.sigfig_123460` | I | C | yes |
-| [#6537](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6537) | `issue.6537.sigfig_1000004` | I | C | yes |
+| [#6537](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6537) | `issue.6537.sigfig_187503` | I | I | no |
+| [#6537](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6537) | `issue.6537.sigfig_123460` | I | I | no |
+| [#6537](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6537) | `issue.6537.sigfig_1000004` | I | I | no |
 | [#6536](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6536) | `issue.6536.boxed_126_vs_18` | I | C | yes |
 | [#6536](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6536) | `issue.6536.boxed_18_correct` | C | I | yes |
 | [#6535](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6535) | `issue.6535.bold_label` | C | I | yes |
@@ -161,10 +151,10 @@ documents, so misgrades there are defects rather than robustness gaps.
 | [#6363](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6363) | `issue.6363.12_vs_half` | I | C | yes |
 | [#6363](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6363) | `issue.6363.230_vs_time` | I | C | yes |
 | [#6363](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6363) | `issue.6363.date_join` | I | C | yes |
-| [#6356](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6356) | `issue.6356.mc_hedge_slash` | I | C | yes |
-| [#6356](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6356) | `issue.6356.mc_hedge_amp` | I | C | yes |
-| [#6356](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6356) | `issue.6356.mc_hedge_semicolon` | I | C | yes |
-| [#6356](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6356) | `issue.6356.letter_hedge_or` | I | C | yes |
+| [#6356](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6356) | `issue.6356.mc_hedge_slash` | I | I | no |
+| [#6356](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6356) | `issue.6356.mc_hedge_amp` | I | I | no |
+| [#6356](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6356) | `issue.6356.mc_hedge_semicolon` | I | I | no |
+| [#6356](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6356) | `issue.6356.letter_hedge_or` | I | I | no |
 | [#6351](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6351) | `issue.6351.grouped_decimal_vs_123450` | I | C | yes |
 | [#6351](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6351) | `issue.6351.grouped_decimal_vs_1234_50` | C | I | yes |
 | [#6351](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6351) | `issue.6351.dollar_grouped_decimal` | C | I | yes |
@@ -190,13 +180,13 @@ documents, so misgrades there are defects rather than robustness gaps.
 | [#5595](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5595) | `issue.5595.line_trailing_space` | C | I | yes |
 | [#5595](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5595) | `issue.5595.line_trailing_tab` | C | I | yes |
 | [#5595](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5595) | `issue.5595.line_trailing_cr` | C | I | yes |
-| [#5567](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5567) | `issue.5567.sigfig_123457` | I | C | yes |
-| [#5567](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5567) | `issue.5567.sigfig_1000001` | I | C | yes |
+| [#5567](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5567) | `issue.5567.sigfig_123457` | I | I | no |
+| [#5567](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5567) | `issue.5567.sigfig_1000001` | I | I | no |
 | [#5567](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5567) | `issue.5567.decimal_precision` | I | C | yes |
 | [#5525](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5525) | `issue.5525.blank_target_includes` | I | C | yes |
 | [#5525](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5525) | `issue.5525.blank_target_match` | I | C | yes |
-| [#5430](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5430) | `issue.5430.open_interval_prose` | I | E | error |
-| [#5430](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5430) | `issue.5430.singular_det` | I | E | error |
+| [#5430](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5430) | `issue.5430.open_interval_prose` | I | I | no |
+| [#5430](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5430) | `issue.5430.singular_det` | I | I | no |
 | [#5055](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5055) | `issue.5055.letter_bold` | C | I | yes |
 | [#5055](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5055) | `issue.5055.word_latex` | C | I | yes |
 | [#5055](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5055) | `issue.5055.line_bold` | C | I | yes |
@@ -206,8 +196,6 @@ documents, so misgrades there are defects rather than robustness gaps.
 
 ## Scoring errors
 
-- `issue.5430.open_interval_prose`: _MathUnsafeError('expression contains non-mathematical code syntax')
-- `issue.5430.singular_det`: _MathLimitError('expression requests an eager mathematical operation')
 - `issue.5584.shuffle_multi_target_comma`: shuffle_choices: Unexpected multiple choice answer: A,C (must be a letter or number)
 - `issue.5584.shuffle_multi_target_joined`: shuffle_choices: Unexpected multiple choice answer: AC (must be a letter or number)
 - `issue.5824.padded_target_shuffle`: shuffle_choices: Unexpected multiple choice answer:  C (must be a letter or number)
