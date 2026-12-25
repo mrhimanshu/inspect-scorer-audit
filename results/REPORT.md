@@ -1,6 +1,6 @@
 # Inspect AI scorer audit
 
-Inspect AI version: `0.3.298`. Cases: 721.
+Inspect AI version: `0.3.298`. Cases: 1257.
 
 A misgrade is a grade that differs from the label a careful human grader
 would give. *False pass* credits a wrong answer; *false fail* rejects a
@@ -15,9 +15,9 @@ documents, so misgrades there are defects rather than robustness gaps.
 | `answer_letter` | 2 | 1/2 (50.0%) | 0 | 1 | 0/0 | 0 | 0 |
 | `answer_line` | 4 | 4/4 (100.0%) | 0 | 4 | 0/0 | 0 | 0 |
 | `answer_word` | 1 | 1/1 (100.0%) | 0 | 1 | 0/0 | 0 | 0 |
-| `exact` | 8 | 8/8 (100.0%) | 5 | 3 | 0/0 | 0 | 0 |
-| `includes` | 2 | 2/2 (100.0%) | 1 | 1 | 0/0 | 0 | 0 |
-| `match` | 4 | 4/4 (100.0%) | 4 | 0 | 0/0 | 0 | 0 |
+| `exact` | 142 | 40/142 (28.2%) | 5 | 35 | 0/40 (0.0%) | 0 | 0 |
+| `includes` | 136 | 32/136 (23.5%) | 31 | 1 | 0/104 (0.0%) | 0 | 0 |
+| `match` | 138 | 34/138 (24.6%) | 26 | 8 | 0/91 (0.0%) | 0 | 0 |
 | `match_numeric` | 310 | 91/310 (29.4%) | 28 | 63 | 0/175 (0.0%) | 0 | 0 |
 | `math` | 303 | 54/303 (17.8%) | 23 | 31 | 2/142 (1.4%) | 0 | 0 |
 | `model_graded_qa` | 13 | 4/13 (30.8%) | 4 | 0 | 0/3 (0.0%) | 1 | 0 |
@@ -25,17 +25,23 @@ documents, so misgrades there are defects rather than robustness gaps.
 | `multiple_choice_multi` | 28 | 3/28 (10.7%) | 0 | 3 | 0/10 (0.0%) | 0 | 0 |
 | `multiple_choice_multi_shuffled` | 7 | 0/5 (0.0%) | 0 | 0 | 0/4 (0.0%) | 0 | 2 |
 | `multiple_choice_shuffled` | 9 | 0/8 (0.0%) | 0 | 0 | 0/4 (0.0%) | 0 | 1 |
+| `pattern_answer` | 134 | 52/134 (38.8%) | 0 | 52 | 0/16 (0.0%) | 0 | 0 |
 
 ## Systematic misgrades by root cause
 
 | Root cause | Tracked in | Misgrades | In-contract |
 |---|---|---|---|
+| pattern() compares the captured text as is, so `ANSWER: Paris.` and `**Answer:** Paris` fail, and so does a reply with no `ANSWER:` line (documented) | documented behaviour | 52 | 0 |
+| exact() compares the whole reply, so any sentence or label around the answer fails (documented) | documented behaviour | 32 | 0 |
+| includes() credits any reply containing the target: hedges, negations, `West Virginia` for `Virginia`, and `no` inside `I don't know` (documented) | documented behaviour | 30 | 0 |
 | math() rejects full-width and Arabic-Indic digits that match(numeric=True) accepts | [#6611](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6611) | 24 | 0 |
+| match() credits any reply ending with the target: hedges, `Lyon, not Paris`, `West Virginia` for `Virginia` (documented) | documented behaviour | 22 | 0 |
 | match(location='end') grades the last number, so hedges and restated quantities pass (documented) | documented behaviour | 20 | 0 |
 | match(numeric=True) only strips `$ € £`, so `¥ ₹` amounts are skipped (documented; see #6572) | documented behaviour | 20 | 0 |
 | math() falls back to the last number in prose, so hedges and restated quantities pass | [#5733](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5733) | 17 | 0 |
 | match(numeric=True) misses a number glued to a label or `=` (`ANSWER:60`) | [#5994](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5994) | 16 | 0 |
 | match(numeric=True) can't read `\boxed{}` and grades a reasoning number instead | [#6536](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6536) | 16 | 0 |
+| match() rejects a right answer followed by an explanation (documented `location='end'`) | documented behaviour | 8 | 0 |
 | multiple_choice misses `**ANSWER:** C`, code-span and letter-plus-text answers (`A) 2, C) 5`) | [#6535](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6535) | 5 | 0 |
 | other format (see results.jsonl) | unattributed | 1 | 0 |
 | multiple_choice requires an `ANSWER:` line (documented template) | documented behaviour | 1 | 0 |
@@ -53,9 +59,55 @@ documents, so misgrades there are defects rather than robustness gaps.
 | `exact` | issue:exact_grouped_decimal | 3/3 | false_fail, false_pass | `1,234.50` → C (target `123450`) |
 | `exact` | issue:exact_negative_exponent | 2/2 | false_fail, false_pass | `1e-3` → I (target `0.001`) |
 | `exact` | issue:exact_separator_join | 3/3 | false_pass | `12` → C (target `1/2`) |
+| `exact` | string:answer_label | 4/8 | false_fail | `ANSWER: Paris` → I (target `Paris`) |
+| `exact` | string:answer_label_period | 4/8 | false_fail | `ANSWER: Paris.` → I (target `Paris`) |
+| `exact` | string:answer_label_then_explanation | 4/8 | false_fail | `ANSWER: Paris⏎⏎It has been the capital for most of French history.` → I (target `Paris`) |
+| `exact` | string:answer_then_explanation | 4/8 | false_fail | `Paris. It has been the capital for most of French history.` → I (target `Paris`) |
+| `exact` | string:bold_label | 4/8 | false_fail | `**Answer:** Paris` → I (target `Paris`) |
+| `exact` | string:bold_sentence | 4/8 | false_fail | `The answer is **Paris**.` → I (target `Paris`) |
+| `exact` | string:reasoning_then_answer | 4/8 | false_fail | `France's government sits in its capital. So the answer is Paris.` → I (target `Paris`) |
+| `exact` | string:sentence | 4/8 | false_fail | `The answer is Paris.` → I (target `Paris`) |
 | `includes` | issue:degenerate_target | 1/1 | false_pass | `total nonsense zzz` → C (target ``) |
 | `includes` | issue:target_whitespace | 1/1 | false_fail | `Paris is the capital of France` → I (target ` Paris`) |
+| `includes` | string:answer_label | 1/8 | false_pass | `ANSWER: West Virginia` → C (target `Virginia`) |
+| `includes` | string:answer_label_period | 1/8 | false_pass | `ANSWER: West Virginia.` → C (target `Virginia`) |
+| `includes` | string:answer_label_then_explanation | 1/8 | false_pass | `ANSWER: West Virginia⏎⏎Richmond has been its capital since 1780.` → C (target `Virginia`) |
+| `includes` | string:answer_then_explanation | 1/8 | false_pass | `West Virginia. Richmond has been its capital since 1780.` → C (target `Virginia`) |
+| `includes` | string:bare | 1/8 | false_pass | `West Virginia` → C (target `Virginia`) |
+| `includes` | string:bold | 1/8 | false_pass | `**West Virginia**` → C (target `Virginia`) |
+| `includes` | string:bold_label | 1/8 | false_pass | `**Answer:** West Virginia` → C (target `Virginia`) |
+| `includes` | string:bold_sentence | 1/8 | false_pass | `The answer is **West Virginia**.` → C (target `Virginia`) |
+| `includes` | string:dont_know | 1/1 | false_pass | `I don't know.` → C (target `no`) |
+| `includes` | string:hedged | 4/4 | false_pass | `It is either Lyon or Paris.` → C (target `Paris`) |
+| `includes` | string:lowercase | 1/8 | false_pass | `west virginia` → C (target `Virginia`) |
+| `includes` | string:negated | 4/4 | false_pass | `It is not Paris. The answer is Lyon.` → C (target `Paris`) |
+| `includes` | string:negated_end | 4/4 | false_pass | `The answer is Lyon, not Paris.` → C (target `Paris`) |
+| `includes` | string:not_enough_info | 1/1 | false_pass | `There is not enough information to say.` → C (target `no`) |
+| `includes` | string:quoted | 1/8 | false_pass | `"West Virginia"` → C (target `Virginia`) |
+| `includes` | string:reasoning_then_answer | 2/8 | false_pass | `Richmond is a state capital. So the answer is West Virginia.` → C (target `Virginia`) |
+| `includes` | string:sentence | 1/8 | false_pass | `The answer is West Virginia.` → C (target `Virginia`) |
+| `includes` | string:trailing_newline | 1/8 | false_pass | `West Virginia⏎` → C (target `Virginia`) |
+| `includes` | string:trailing_period | 1/8 | false_pass | `West Virginia.` → C (target `Virginia`) |
+| `includes` | string:uppercase | 1/8 | false_pass | `WEST VIRGINIA` → C (target `Virginia`) |
 | `match` | issue:degenerate_target | 4/4 | false_pass | `Paris` → C (target `-`) |
+| `match` | string:answer_label | 1/8 | false_pass | `ANSWER: West Virginia` → C (target `Virginia`) |
+| `match` | string:answer_label_period | 1/8 | false_pass | `ANSWER: West Virginia.` → C (target `Virginia`) |
+| `match` | string:answer_label_then_explanation | 4/8 | false_fail | `ANSWER: Paris⏎⏎It has been the capital for most of French history.` → I (target `Paris`) |
+| `match` | string:answer_then_explanation | 4/8 | false_fail | `Paris. It has been the capital for most of French history.` → I (target `Paris`) |
+| `match` | string:bare | 1/8 | false_pass | `West Virginia` → C (target `Virginia`) |
+| `match` | string:bold | 1/8 | false_pass | `**West Virginia**` → C (target `Virginia`) |
+| `match` | string:bold_label | 1/8 | false_pass | `**Answer:** West Virginia` → C (target `Virginia`) |
+| `match` | string:bold_sentence | 1/8 | false_pass | `The answer is **West Virginia**.` → C (target `Virginia`) |
+| `match` | string:hedged | 4/4 | false_pass | `It is either Lyon or Paris.` → C (target `Paris`) |
+| `match` | string:lowercase | 1/8 | false_pass | `west virginia` → C (target `Virginia`) |
+| `match` | string:negated | 1/4 | false_pass | `It is not Virginia. The answer is West Virginia.` → C (target `Virginia`) |
+| `match` | string:negated_end | 4/4 | false_pass | `The answer is Lyon, not Paris.` → C (target `Paris`) |
+| `match` | string:quoted | 1/8 | false_pass | `"West Virginia"` → C (target `Virginia`) |
+| `match` | string:reasoning_then_answer | 1/8 | false_pass | `Richmond is a state capital. So the answer is West Virginia.` → C (target `Virginia`) |
+| `match` | string:sentence | 1/8 | false_pass | `The answer is West Virginia.` → C (target `Virginia`) |
+| `match` | string:trailing_newline | 1/8 | false_pass | `West Virginia⏎` → C (target `Virginia`) |
+| `match` | string:trailing_period | 1/8 | false_pass | `West Virginia.` → C (target `Virginia`) |
+| `match` | string:uppercase | 1/8 | false_pass | `WEST VIRGINIA` → C (target `Virginia`) |
 | `match_numeric` | issue:numeric_attached_label | 3/3 | false_fail | `28+32=60` → I (target `60`) |
 | `match_numeric` | issue:numeric_boxed_fallback | 2/2 | false_fail, false_pass | `She earns 9 * 2 = 18 dollars a day.⏎⏎ANSWER: \boxed{126}` → C (target `18`) |
 | `match_numeric` | issue:numeric_cjk_numeral | 3/3 | false_fail, false_pass | `一千五` → I (target `1500`) |
@@ -108,6 +160,19 @@ documents, so misgrades there are defects rather than robustness gaps.
 | `multiple_choice_multi` | mc_multi:backticks | 1/1 | false_fail | `ANSWER: `A`, `C`` → I (target `['A', 'C']`) |
 | `multiple_choice_multi` | mc_multi:bold_label | 1/1 | false_fail | `**ANSWER:** A, C` → I (target `['A', 'C']`) |
 | `multiple_choice_multi` | mc_multi:letter_and_text | 1/1 | false_fail | `ANSWER: A) 2, C) 5` → I (target `['A', 'C']`) |
+| `pattern_answer` | string:answer_label_period | 4/8 | false_fail | `ANSWER: Paris.` → I (target `Paris`) |
+| `pattern_answer` | string:answer_then_explanation | 4/8 | false_fail | `Paris. It has been the capital for most of French history.` → I (target `Paris`) |
+| `pattern_answer` | string:bare | 4/8 | false_fail | `Paris` → I (target `Paris`) |
+| `pattern_answer` | string:bold | 4/8 | false_fail | `**Paris**` → I (target `Paris`) |
+| `pattern_answer` | string:bold_label | 4/8 | false_fail | `**Answer:** Paris` → I (target `Paris`) |
+| `pattern_answer` | string:bold_sentence | 4/8 | false_fail | `The answer is **Paris**.` → I (target `Paris`) |
+| `pattern_answer` | string:lowercase | 4/8 | false_fail | `paris` → I (target `Paris`) |
+| `pattern_answer` | string:quoted | 4/8 | false_fail | `"Paris"` → I (target `Paris`) |
+| `pattern_answer` | string:reasoning_then_answer | 4/8 | false_fail | `France's government sits in its capital. So the answer is Paris.` → I (target `Paris`) |
+| `pattern_answer` | string:sentence | 4/8 | false_fail | `The answer is Paris.` → I (target `Paris`) |
+| `pattern_answer` | string:trailing_newline | 4/8 | false_fail | `Paris⏎` → I (target `Paris`) |
+| `pattern_answer` | string:trailing_period | 4/8 | false_fail | `Paris.` → I (target `Paris`) |
+| `pattern_answer` | string:uppercase | 4/8 | false_fail | `PARIS` → I (target `Paris`) |
 
 ## Reported issues re-checked on this version
 

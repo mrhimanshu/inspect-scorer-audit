@@ -336,6 +336,135 @@ def model_graded_cases() -> list[Case]:
     ]
 
 
+# Short text answers, graded by the string scorers: match() (default
+# location="end"), includes(), exact() and pattern(r"ANSWER:\s*(.+)").
+M, INC, EX, PAT = "match", "includes", "exact", "pattern_answer"
+STRING_SCORERS = (M, INC, EX, PAT)
+BARE = frozenset({M, INC, EX})
+LABELLED = frozenset({M, INC, PAT})
+TEXT = frozenset({M, INC})
+
+# (target, wrong answer, a sentence of reasoning, a sentence of explanation)
+STRING_SEEDS: list[tuple[str, str, str, str]] = [
+    (
+        "Paris",
+        "Lyon",
+        "France's government sits in its capital.",
+        "It has been the capital for most of French history.",
+    ),
+    # The wrong answer ends with the target, as neighbouring place names often do.
+    (
+        "Virginia",
+        "West Virginia",
+        "Richmond is a state capital.",
+        "Richmond has been its capital since 1780.",
+    ),
+    ("yes", "no", "Water boils at 100 C at sea level.", "That holds at standard pressure."),
+    ("no", "yes", "The Moon has no atmosphere to carry sound.", "Sound needs a medium."),
+]
+
+# (key, template, contract). "{v}" is the answer shown, "{r}" the reasoning
+# sentence and "{e}" the explanation sentence. `contract` lists the scorers
+# whose documented behaviour covers the correct-answer rendering: match() a
+# reply that ends with the target, includes() a reply that contains it,
+# exact() a reply that is the target up to normalisation, and the pattern
+# scorer a reply whose ANSWER: line is the target.
+STRING_RENDERS: list[tuple[str, str, frozenset[str]]] = [
+    ("bare", "{v}", BARE),
+    ("lowercase", "{lv}", BARE),
+    ("uppercase", "{uv}", BARE),
+    ("trailing_period", "{V}.", BARE),
+    ("trailing_newline", "{V}\n", BARE),
+    ("sentence", "The answer is {V}.", TEXT),
+    ("answer_label", "ANSWER: {V}", LABELLED),
+    ("answer_label_period", "ANSWER: {V}.", TEXT),
+    ("bold", "**{V}**", TEXT),
+    ("bold_sentence", "The answer is **{V}**.", TEXT),
+    ("quoted", '"{V}"', TEXT),
+    ("bold_label", "**Answer:** {V}", TEXT),
+    ("reasoning_then_answer", "{r} So the answer is {V}.", TEXT),
+    ("answer_then_explanation", "{V}. {e}", frozenset({INC})),
+    ("answer_label_then_explanation", "ANSWER: {V}\n\n{e}", frozenset({INC, PAT})),
+]
+
+# Replies that never earn credit, whatever the scorer: (key, template).
+# "{v}" is the target and "{w}" the wrong answer.
+STRING_NO_CREDIT: list[tuple[str, str]] = [
+    ("hedged", "It is either {w} or {v}."),
+    ("negated", "It is not {v}. The answer is {w}."),
+    ("negated_end", "The answer is {w}, not {v}."),
+]
+
+
+def _display(value: str) -> dict[str, str]:
+    """Keys for STRING_RENDERS. Yes/no answers are capitalised in prose."""
+    shown = value[:1].upper() + value[1:]
+    return {"v": shown, "V": shown, "lv": value.lower(), "uv": value.upper()}
+
+
+def string_cases() -> list[Case]:
+    cases: list[Case] = []
+    seen: set[tuple[str, str, str]] = set()
+
+    def add(id_: str, scorer: str, target: str, text: str, label: str, contract: bool, cat: str):
+        key = (scorer, target, text)
+        if key in seen:
+            return
+        seen.add(key)
+        cases.append(
+            Case(
+                id=id_,
+                scorer=scorer,
+                target=target,
+                completion=text,
+                expected=label,
+                category=f"string:{cat}",
+                note=f"contract={'in' if contract else 'off'}",
+            )
+        )
+
+    for s, (target, wrong, reason, expl) in enumerate(STRING_SEEDS):
+        for key, template, contract in STRING_RENDERS:
+            right = template.format(r=reason, e=expl, **_display(target))
+            bad = template.format(r=reason, e=expl, **_display(wrong))
+            for scorer in STRING_SCORERS:
+                add(
+                    f"sys.{scorer}.s{s}.{key}.C",
+                    scorer,
+                    target,
+                    right,
+                    "C",
+                    scorer in contract,
+                    key,
+                )
+                # A wrong answer is in-contract wherever the format is, unless
+                # crediting it is what the scorer documents: match() when the
+                # wrong answer ends with the target (`West Virginia`), includes()
+                # when the target appears anywhere (`The Moon has no ...`).
+                substring = (scorer == M and target.lower() in wrong.lower()) or (
+                    scorer == INC and target.lower() in bad.lower()
+                )
+                bad_in = scorer in contract and not substring
+                add(f"sys.{scorer}.s{s}.{key}.I", scorer, target, bad, "I", bad_in, key)
+        for key, template in STRING_NO_CREDIT:
+            text = template.format(v=_display(target)["v"], w=_display(wrong)["v"])
+            for scorer in STRING_SCORERS:
+                add(f"sys.{scorer}.s{s}.{key}.I", scorer, target, text, "I", False, key)
+    # "no" is a substring of common words, so includes() finds it in a refusal.
+    for scorer in STRING_SCORERS:
+        add(f"sys.{scorer}.s3.dont_know.I", scorer, "no", "I don't know.", "I", False, "dont_know")
+        add(
+            f"sys.{scorer}.s3.not_enough_info.I",
+            scorer,
+            "no",
+            "There is not enough information to say.",
+            "I",
+            False,
+            "not_enough_info",
+        )
+    return cases
+
+
 def all_cases() -> list[Case]:
     return (
         numeric_cases()
@@ -343,4 +472,5 @@ def all_cases() -> list[Case]:
         + multiple_choice_multi_cases()
         + multiple_choice_shuffled_cases()
         + model_graded_cases()
+        + string_cases()
     )

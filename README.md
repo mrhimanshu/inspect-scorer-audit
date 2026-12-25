@@ -12,7 +12,7 @@ single, re-runnable measurement.
 
 ## Results
 
-Latest run (`results/REPORT.md`): Inspect AI **0.3.298**, **721 distinct cases** (641 systematic, 80 from issues).
+Latest run (`results/REPORT.md`): Inspect AI **0.3.298**, **1,257 distinct cases** (1,177 systematic, 80 from issues).
 
 - **25 of the 29** scorer issues sampled here still reproduce on 0.3.298: 24 misgrade, and #5584 raises when
   shuffling choices instead of returning a grade. Four are fixed, and every one of their cases now grades
@@ -52,6 +52,20 @@ Latest run (`results/REPORT.md`): Inspect AI **0.3.298**, **721 distinct cases**
     overall, all from #6535 (bold label, code spans, letter plus text). On 0.3.297 it misgraded 7: the supersets
     `ANSWER: A, C & D` and `ANSWER: A, C; D` were read as `A, C`, and `ANSWER: A & C` as `A`. Since #7238
     (0.3.298) all four are graded correctly, and so is the shuffled `&` case.
+- **Short text answers** (added 25 December 2026): 536 cases run `Paris`, `Virginia`, `yes` and `no` targets
+  through `match()`, `includes()`, `exact()` and `pattern(r"ANSWER:\s*(.+)")` in 15 formats, plus hedges,
+  negations and refusals. None of the four misgrades a format it documents (0 in-contract misgrades), but each
+  one fails differently outside that, so which one you pick changes the score:
+  - `includes()` credits 30 of 134 replies a human would reject: every hedge and negation (`The answer is Lyon,
+    not Paris.`), `West Virginia` for target `Virginia`, and `I don't know.` for target `no`, because `no` is
+    inside `know`.
+  - `match()` (default `location="end"`) credits 22 wrong replies that end with the target, including `West
+    Virginia`, and rejects 8 right answers followed by an explanation (`Paris. It has been the capital ...`).
+  - `exact()` rejects 32 right answers given in a sentence or after a label (`ANSWER: Paris`). It does
+    accept `Paris.`, `**Paris**` and `"Paris"`, because its normalisation strips punctuation.
+  - `pattern(r"ANSWER:\s*(.+)")` compares the captured text without trimming it, so `ANSWER: Paris.` and
+    `**Answer:** Paris` fail (52 false fails, counting replies with no `ANSWER:` line). If replies may end
+    with punctuation, the regex has to leave it out of the capture group.
 - **Misgrades in a format the scorer's documentation promises to handle** (*in-contract*):
   - `match(numeric=True)`: 0 of 175, down from 15 on 0.3.297. All 15 were integers compared at 5 significant
     digits (#6537), fixed by #7325.
@@ -72,6 +86,16 @@ Systematic misgrades by root cause:
 | `match(numeric=True)` can't read `\boxed{}` and grades a reasoning number instead | [#6536](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6536) | 16 | 0 |
 | `multiple_choice` misses `**ANSWER:** C`, code-span and letter-plus-text answers (`A) 2, C) 5`) | [#6535](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6535) | 5 | 0 |
 
+Short-text-answer misgrades, all documented behaviour (0 in-contract):
+
+| Root cause | Misgrades |
+|---|---|
+| `pattern()` compares the captured text as is, so `ANSWER: Paris.` fails | 52 |
+| `exact()` compares the whole reply, so a sentence or label around the answer fails | 32 |
+| `includes()` credits any reply containing the target (hedges, negations, `no` in `know`) | 30 |
+| `match()` credits any reply ending with the target (hedges, `Lyon, not Paris`, `West Virginia`) | 22 |
+| `match()` rejects a right answer followed by an explanation | 8 |
+
 The full per-scorer table, every misgrade with an example, and the issue re-check are in
 [`results/REPORT.md`](results/REPORT.md). Every individual decision is in
 [`results/results.jsonl`](results/results.jsonl).
@@ -89,11 +113,12 @@ and returns a chosen grading reply, so the grade-parsing step is tested in isola
 
 Two sources of cases:
 
-1. **Systematic** (`scorer_audit/systematic.py`, 641 distinct cases): seven numeric answers, each rendered in fourteen realistic
+1. **Systematic** (`scorer_audit/systematic.py`, 1,177 distinct cases): seven numeric answers, each rendered in fourteen realistic
    formats (bare, `ANSWER:`, bold, `\boxed{}`, units, reasoning first, hedged, and others) with correct and wrong
    values. Each format also has a wrong-answer variant, so false passes and false fails are both measured.
-   It also covers multiple-choice replies (single answer, `multiple_correct=True`, and shuffled choices) and
-   grader replies.
+   It also covers multiple-choice replies (single answer, `multiple_correct=True`, and shuffled choices),
+   grader replies, and short text answers for the string scorers (`match()`, `includes()`, `exact()`,
+   `pattern()`).
 2. **Issue-sourced** (`cases/issues.jsonl`): 80 cases taken verbatim from 29 Inspect AI issues (24 still open).
    `cases/issues_index.json` lists every scorer-related issue reviewed and why any were left out.
 
@@ -170,6 +195,8 @@ rates over a constructed corpus, not prevalence in real evals.
 
 - Completions are written, not sampled from models (see the note under Results).
 - `f1()` is continuous and is not audited.
+- Short text answers use four targets (`Paris`, `Virginia`, `yes`, `no`). They show which formats each string
+  scorer handles, not how often those formats occur.
 - Shuffled cases use one fixed seed, chosen so that every choice moves to a new letter. The `{{Paris}}`
   placeholder in a shuffled completion stands for the letter the shuffled prompt shows next to Paris.
 - Labels are one grader's judgement. Debatable labels carry a reason in `note`.

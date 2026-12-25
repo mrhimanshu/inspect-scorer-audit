@@ -47,6 +47,38 @@ CAUSES: dict[str, tuple[str, int | None]] = {
         -1,
     ),
     "by_design_mc_format": ("multiple_choice requires an `ANSWER:` line (documented template)", -1),
+    "string_includes_substring": (
+        (
+            "includes() credits any reply containing the target: hedges, negations, `West Virginia` "
+            "for `Virginia`, and `no` inside `I don't know` (documented)"
+        ),
+        -1,
+    ),
+    "string_match_suffix": (
+        (
+            "match() credits any reply ending with the target: hedges, `Lyon, not Paris`, "
+            "`West Virginia` for `Virginia` (documented)"
+        ),
+        -1,
+    ),
+    "string_match_end": (
+        "match() rejects a right answer followed by an explanation (documented `location='end'`)",
+        -1,
+    ),
+    "string_exact_whole": (
+        (
+            "exact() compares the whole reply, so any sentence or label around the answer fails "
+            "(documented)"
+        ),
+        -1,
+    ),
+    "string_pattern_literal": (
+        (
+            "pattern() compares the captured text as is, so `ANSWER: Paris.` and `**Answer:** Paris` "
+            "fail, and so does a reply with no `ANSWER:` line (documented)"
+        ),
+        -1,
+    ),
     "other": ("other format (see results.jsonl)", None),
 }
 
@@ -59,6 +91,15 @@ def cause_of(r: Result) -> str:
     """Root cause of a misgraded systematic case. Issue cases use their own source."""
     c = r.case
     cat, scorer, text = c.category, c.scorer, c.completion
+    if cat.startswith("string:"):
+        if scorer == "includes":
+            return "string_includes_substring"
+        if scorer == "match":
+            return "string_match_suffix" if r.direction == "false_pass" else "string_match_end"
+        if scorer == "exact":
+            return "string_exact_whole"
+        if scorer == "pattern_answer":
+            return "string_pattern_literal"
     if scorer == "match_numeric":
         if cat.endswith(("hedged", "answer_then_restated_quantity")):
             return "by_design_last_number"

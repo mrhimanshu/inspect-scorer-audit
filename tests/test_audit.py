@@ -38,6 +38,27 @@ def test_every_numeric_render_has_a_wrong_answer_variant() -> None:
     assert all("I" in labels for labels in by_category.values())
 
 
+def test_every_string_render_has_both_labels_for_every_scorer() -> None:
+    by_category: dict[tuple[str, str, str], set[str]] = {}
+    for c in all_cases():
+        if c.category.startswith("string:") and c.id.endswith((".C", ".I")):
+            key = (c.scorer, str(c.target), c.category)
+            by_category.setdefault(key, set()).add(c.expected)
+    renders = {k for k in by_category if not k[2].endswith(("hedged", "negated", "negated_end"))}
+    renders = {k for k in renders if not k[2].endswith(("dont_know", "not_enough_info"))}
+    assert renders
+    assert all(by_category[k] == {"C", "I"} for k in renders)
+
+
+def test_string_cases_never_count_documented_substring_credit_as_in_contract() -> None:
+    for c in all_cases():
+        if not c.category.startswith("string:") or c.expected != "I" or "contract=in" not in c.note:
+            continue
+        target = str(c.target).lower()
+        if c.scorer == "includes":
+            assert target not in c.completion.lower(), c.id
+
+
 @pytest.mark.parametrize(
     "case, credited",
     [
@@ -49,6 +70,8 @@ def test_every_numeric_render_has_a_wrong_answer_variant() -> None:
             ),
             True,
         ),
+        (Case("h.includes.ok", "includes", "Paris", "It is Paris.", "C", "harness"), True),
+        (Case("h.exact.bad", "exact", "Paris", "It is Paris.", "I", "harness"), False),
         (
             Case(
                 "h.grader.i",
