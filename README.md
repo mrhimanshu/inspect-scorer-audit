@@ -12,9 +12,9 @@ single, re-runnable measurement.
 
 ## Results
 
-Latest run (`results/REPORT.md`): Inspect AI **0.3.298**, **1,257 distinct cases** (1,177 systematic, 80 from issues).
+Latest run (`results/REPORT.md`): Inspect AI **0.3.299**, **1,257 distinct cases** (1,177 systematic, 80 from issues).
 
-- **25 of the 29** scorer issues sampled here still reproduce on 0.3.298: 24 misgrade, and #5584 raises when
+- **25 of the 29** scorer issues sampled here still reproduce on 0.3.299: 24 misgrade, and #5584 raises when
   shuffling choices instead of returning a grade. Four are fixed, and every one of their cases now grades
   correctly:
   - [#6414](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6414) (`math()` reading `11010_{2}` and
@@ -40,7 +40,8 @@ Latest run (`results/REPORT.md`): Inspect AI **0.3.298**, **1,257 distinct cases
 - **Across versions:** every grade is identical on 0.3.290, 0.3.295 and 0.3.296. On 0.3.297 (released 9 December
   2026) exactly three grades change, all of them the #6414 cases. On 0.3.298 (released 16 December 2026) 27 grades
   change: 25 misgrades become correct grades (#6356, #6537 and the integer side of #5567), and the two #5430
-  cases grade instead of raising. One more case still grades the same but now stores no answer. Nothing regresses.
+  cases grade instead of raising. One more case still grades the same but now stores no answer. Nothing regresses. On 0.3.299
+  (released 29 December 2026) all 1,257 grades are identical to 0.3.298.
 - **Multiple-answer and shuffled multiple choice** (added 11 December 2026):
   - Shuffling is graded correctly. With `Dataset.shuffle_choices()`, every answer that names the right option
     under its new letter is credited, and an answer that uses the old letter is not.
