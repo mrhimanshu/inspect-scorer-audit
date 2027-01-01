@@ -67,6 +67,9 @@ Latest run (`results/REPORT.md`): Inspect AI **0.3.299**, **1,257 distinct cases
   - `pattern(r"ANSWER:\s*(.+)")` compares the captured text without trimming it, so `ANSWER: Paris.` and
     `**Answer:** Paris` fail (52 false fails, counting replies with no `ANSWER:` line). If replies may end
     with punctuation, the regex has to leave it out of the capture group.
+- **`f1()` against the SQuAD v1.1 reference** (added 1 January 2027): see [below](#f1-vs-the-squad-reference).
+  Inspect's changes to SQuAD normalisation help more than they hurt, with 33 of 53 pairs graded the way a human would versus 27 for the
+  reference. The remaining gaps are mostly number handling, and most are shared with the reference.
 - **Misgrades in a format the scorer's documentation promises to handle** (*in-contract*):
   - `match(numeric=True)`: 0 of 175, down from 15 on 0.3.297. All 15 were integers compared at 5 significant
     digits (#6537), fixed by #7325.
@@ -158,6 +161,40 @@ Append a line to `cases/issues.jsonl`:
 
 Scorer keys are defined in `SCORERS` in `scorer_audit/runner.py`.
 
+## f1() vs the SQuAD reference
+
+`f1()` is documented as the SQuAD F1 metric, but its normalisation has been extended: numbers are compared by
+value, hyphens split words, a leading minus sign is kept, and a target of only articles (`A`) is still scored.
+`scorer_audit/f1ref.py` runs 53 answer/target pairs through `f1()` in a real eval and through a local
+re-implementation of the official SQuAD v1.1 `evaluate-v1.1.py` F1. Each pair is labelled with whether a careful human would call
+the answer equivalent, and a score "agrees" when it gives full credit (1.0) exactly when the human would.
+
+Latest run (`results/f1/REPORT.md`), Inspect AI **0.3.299**:
+
+- The two metrics diverge on 21 of 53 pairs. Full credit agrees with the human label on **33/53 for `f1()`** and
+  27/53 for the reference.
+- Inspect's deliberate changes are improvements every time: `3.0` = `3`, `.5` = `0.5`, `-5` ≠ `5`,
+  `state-of-the-art` = `state of the art`, and `A` = `A` (14 of 15 agree with the human, against 2 of 15 for the
+  reference; the one miss is `1914-1918` against `1914 to 1918`, which gets 0.80 rather than 0).
+- Comparing by value has a cost the reference doesn't have. Numbers go through a binary float, so
+  `12345678901234567` gets 1.0 against `12345678901234568`. This was reported as
+  [#6216](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6216) and closed as not planned ("integers above
+  2^53 aren't a case we expect these scorers to see"), so it is listed here and not filed again.
+- `-$35` and `$-35` get 0 against `-35`, where the reference gives 1.0
+  ([#7680](https://github.com/UKGovernmentBEIS/inspect_ai/issues/7680)). `1,234.50` gets 0 against `1234.50`
+  ([#6351](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6351)).
+- The other open `exact()`/`f1()` issues are failures `f1()` shares with the reference, not regressions from it. Value comparison doesn't cover these cases:
+  `1/2` = `12` ([#6363](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6363)), `1e-3` ≠ `0.001`
+  ([#6268](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6268)), `(.5)` ≠ `0.5`
+  ([#7365](https://github.com/UKGovernmentBEIS/inspect_ai/issues/7365)), and curly quotes, `…` and en dashes
+  ([#6798](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6798), fix in open PR #6897).
+- Both give `Vitamin` full credit against `Vitamin A`, because SQuAD drops `a`, `an` and `the` wherever they appear.
+
+```bash
+python -m scorer_audit.f1ref --out results/f1
+pytest -q tests/test_f1ref.py
+```
+
 ## lm-evaluation-harness
 
 `scorer_audit/lmeval.py` runs the same kind of audit on lm-eval's answer extraction. Each response runs through a
@@ -195,7 +232,7 @@ rates over a constructed corpus, not prevalence in real evals.
 ## Limitations
 
 - Completions are written, not sampled from models (see the note under Results).
-- `f1()` is continuous and is not audited.
+- `f1()` is continuous, so it is compared with the SQuAD reference and a full-credit label, not graded C/I.
 - Short text answers use four targets (`Paris`, `Virginia`, `yes`, `no`). They show which formats each string
   scorer handles, not how often those formats occur.
 - Shuffled cases use one fixed seed, chosen so that every choice moves to a new letter. The `{{Paris}}`
